@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.1
+
+- Roll back the Marketplace release's ACP integration. This release uses the same pre-ACP code and Copilot tool-calling behavior as 0.15.27 and the local 0.15.28 rollback. The higher version number lets VS Code upgrade from the published ACP release, 0.16.0. The ACP implementation stays on `acp-migration-v1`.
+
 ## 0.15.28
 
 - Restore the pre-ACP integration on `main`, including the Copilot tool-calling behavior from 0.15.27. The ACP implementation remains on `acp-migration-v1` for further testing.
