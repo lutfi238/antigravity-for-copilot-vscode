@@ -16,7 +16,7 @@ const LEGACY_ACTIVE_ACCOUNT_KEY = 'antigravity.activeAccount';
 
 export function activate(context: vscode.ExtensionContext): void {
 	initLogging(context);
-	const version = String(context.extension.packageJSON.version ?? '1.0.0');
+	const version = String(context.extension.packageJSON.version);
 	log.info('activate', 'extension activating', { version, transport: 'acp' });
 
 	// One-way cleanup of 0.x extension-owned OAuth storage. Never reads stored secrets.

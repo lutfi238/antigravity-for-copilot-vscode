@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0
+## 0.16.0
 
 ### Breaking: Migrate from direct `v1internal` OAuth gateway to official `agy acp` (ACP)
 
@@ -14,9 +14,9 @@ To comply with Google Antigravity Terms of Service Section 6 (which prohibits us
 - **Thinking & official ACP usage:** `agent_thought_chunk` streams into Copilot Chat's collapsible **Thinking…** card, `tool_call`/`tool_call_update` and `plan` render concise progress updates, and official ACP `usage_update` notifications feed VS Code's Context Window indicator.
 - **Cleaned up commands and settings:** Replaced auth/quota commands with `Antigravity: Check agy CLI` and `Antigravity: Refresh Models` (plus an optional terminal shortcut in `Antigravity: Manage` to run `agy`). Removed obsolete settings (`projectId`, `endpoint`, `toolCallIds`, `efficientToolUse`, `modelSelection`, `showStatusBar`) and the `onStartupFinished` activation event. `#antigravityWebSearch` and `#antigravityGenerateImage` remain available via the `agy` CLI.
 
-### Migration notes for 0.x users
+### Migration notes for 0.15.x and earlier
 
-1. **Old tokens cleared automatically:** On first activation of `1.0.0`, the extension removes its legacy `antigravity.accounts` secret and `antigravity.activeAccount` state.
+1. **Old tokens cleared automatically:** On first activation of `0.16.0`, the extension removes its legacy `antigravity.accounts` secret and `antigravity.activeAccount` state.
 2. **Sign in via `agy`:** Install the official Antigravity CLI (`agy`) and run `agy` in a terminal to sign in with your Google account. Verify with `agy --version` and `agy models`.
 3. **Clean up local builds (contributors):** `src/api/credentials.ts` is no longer used or required by `esbuild.js`; you may delete any local copy left from 0.x.
 

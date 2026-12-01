@@ -7,9 +7,9 @@ An unofficial VS Code Language Model Provider that connects Copilot Chat to Goog
 
 > **Unofficial.** Not affiliated with, endorsed by, or supported by Google. This extension does not handle Google credentials or call Antigravity HTTP endpoints directly; it acts purely as an ACP stdio client to the locally installed `agy` binary. Usage remains subject to the [Google Antigravity Terms of Service](https://antigravity.google/docs/ide/extensions/acp) (including Section 6 on third-party clients).
 
-## How 1.0 works (important behavior change)
+## How ACP works (important behavior change)
 
-Starting with **1.0.0**, the extension no longer signs into Google via OAuth or sends raw model requests to Antigravity endpoints. Instead, it spawns the official `agy acp` binary over stdio and communicates via ACP:
+Starting with **0.16.0**, the extension no longer signs into Google via OAuth or sends raw model requests to Antigravity endpoints. Instead, it spawns the official `agy acp` binary over stdio and communicates via ACP:
 
 - **Antigravity's agent loop, not a raw model proxy.** When you send a message, `agy acp` runs Antigravity's own agent loop and its own built-in tools (plus any MCP servers you configured in `agy mcp`).
 - **Copilot tools are not forwarded.** VS Code / Copilot tool definitions are ignored and never sent to `agy`. Using an ACP server as a raw function-calling proxy for an external agent harness is not supported.
@@ -82,9 +82,9 @@ When using other Copilot models in Agent mode, you can still attach:
 
 Structured logs go to the **Antigravity** output channel (level controlled by **Developer: Set Log Level…**). Logs record only operation IDs, phase timings, model/effort selections, and counts — never prompts, reasoning text, tool inputs/outputs, raw CLI stderr, or credentials.
 
-## Migrating from 0.x
+## Migrating from 0.15.x and earlier
 
-1. On first activation of **1.0.0**, the extension automatically deletes its legacy stored OAuth keys (`antigravity.accounts` in SecretStorage and `antigravity.activeAccount` in globalState).
+1. On first activation of **0.16.0**, the extension automatically deletes its legacy stored OAuth keys (`antigravity.accounts` in SecretStorage and `antigravity.activeAccount` in globalState).
 2. Install the official `agy` CLI and sign in directly by running `agy` in a terminal.
 3. Removed features: in-extension Google OAuth sign-in, multi-account switching, status bar quota/credit polling, and obsolete settings (`projectId`, `endpoint`, `toolCallIds`, `efficientToolUse`, `modelSelection`, `showStatusBar`).
 

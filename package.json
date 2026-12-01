@@ -2,7 +2,7 @@
   "name": "antigravity-for-copilot",
   "displayName": "Antigravity Model Bridge",
   "description": "Unofficial VS Code Copilot Chat provider that connects to Google's official Antigravity CLI (`agy acp`) over the Agent Client Protocol.",
-  "version": "1.0.0",
+  "version": "0.16.0",
   "publisher": "lutfi",
   "license": "MIT",
   "icon": "media/icon.png",
