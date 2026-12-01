@@ -1,66 +1,57 @@
 import * as vscode from 'vscode';
-import { AccountStore } from '../auth/store';
-import { TokenManager } from '../auth/tokens';
+import { resolveAgyCommand } from '../cli/agyPath';
+import { AgyCliStatus } from '../cli/status';
 import { showLogs } from '../log';
 
 export interface ManageDeps {
-	store: AccountStore;
-	tokens: TokenManager;
+	inspectStatus: () => Promise<AgyCliStatus>;
+	peekStatus: () => AgyCliStatus | undefined;
 	refresh: () => void;
-	/** Taken from the extension context, so it survives a publisher rename. */
 	extensionId: string;
 }
 
+/** Opens a VS Code terminal running `agy` so the user can sign in via the official CLI. */
+export function openAgyLoginTerminal(): void {
+	const command = resolveAgyCommand();
+	const terminal = vscode.window.createTerminal({
+		name: 'Antigravity CLI',
+		shellPath: command,
+		shellArgs: [],
+	});
+	terminal.show();
+}
+
 export async function manage(deps: ManageDeps): Promise<void> {
-	const accounts = await deps.store.all();
-	const active = await deps.store.active();
+	const status = deps.peekStatus() ?? (await deps.inspectStatus());
+	const statusItem = describeStatusItem(status);
 
-	const items: Array<vscode.QuickPickItem & { id: string }> = [];
-
-	if (active) {
-		items.push({
-			id: 'noop',
-			label: `$(account) ${active.email}`,
-			description: 'active account',
-			kind: vscode.QuickPickItemKind.Default,
-		});
-	}
-
-	items.push({ id: 'signin', label: '$(sign-in) Sign in with Google', description: accounts.length ? 'add another account' : undefined });
-
-	if (accounts.length > 1) {
-		items.push({ id: 'switch', label: '$(arrow-swap) Switch Account' });
-	}
-	if (accounts.length > 0) {
-		items.push({ id: 'remove', label: '$(trash) Remove Account' });
-		items.push({ id: 'signout', label: '$(sign-out) Sign Out (All Accounts)' });
-	}
-
-	items.push({ id: 'refresh', label: '$(refresh) Refresh Models and Quota' });
-	items.push({ id: 'logs', label: '$(output) Open Logs' });
-	items.push({ id: 'settings', label: '$(gear) Open Settings' });
+	const items: Array<vscode.QuickPickItem & { id: string }> = [
+		{ id: 'check', label: statusItem.label, description: statusItem.description },
+		{
+			id: 'login',
+			label: '$(terminal) Sign in via agy CLI (Terminal)',
+			description: 'Opens `agy` in a VS Code terminal; credentials stay in agy',
+		},
+		{ id: 'refresh', label: '$(refresh) Refresh Models' },
+		{ id: 'logs', label: '$(output) Open Logs' },
+		{ id: 'settings', label: '$(gear) Open Settings' },
+	];
 
 	const pick = await vscode.window.showQuickPick(items, {
-		title: 'Antigravity',
-		placeHolder: active ? `Signed in as ${active.email}` : 'Not signed in',
+		title: 'Antigravity (ACP)',
+		placeHolder: statusItem.placeHolder,
 	});
 
 	switch (pick?.id) {
-		case 'signin':
-			await signIn(deps);
+		case 'check':
+			await checkCli(deps);
 			break;
-		case 'switch':
-			await switchAccount(deps);
-			break;
-		case 'remove':
-			await removeAccount(deps);
-			break;
-		case 'signout':
-			await signOut(deps);
+		case 'login':
+			openAgyLoginTerminal();
 			break;
 		case 'refresh':
 			deps.refresh();
-			vscode.window.showInformationMessage('Antigravity: models and quota refreshed.');
+			vscode.window.showInformationMessage('Antigravity: model list refreshed.');
 			break;
 		case 'logs':
 			showLogs();
@@ -71,75 +62,61 @@ export async function manage(deps: ManageDeps): Promise<void> {
 	}
 }
 
-export async function signIn(deps: ManageDeps): Promise<void> {
-	try {
-		const account = await deps.tokens.addAccount();
+export async function checkCli(deps: ManageDeps): Promise<void> {
+	const status = await deps.inspectStatus();
+	if (status.state === 'ready') {
 		deps.refresh();
-		vscode.window.showInformationMessage(`Antigravity: signed in as ${account.email}.`);
-	} catch (error) {
-		if (error instanceof vscode.CancellationError) {
-			return;
+		await vscode.window.showInformationMessage(
+			`Antigravity CLI ${status.version} is ready (${status.models.length} models reported by \`agy models\`).`,
+		);
+		return;
+	}
+	if (status.state === 'not_found') {
+		const choice = await vscode.window.showWarningMessage(status.message, 'Open Settings');
+		if (choice === 'Open Settings') {
+			await vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${deps.extensionId} cliPath`);
 		}
-		vscode.window.showErrorMessage(`Antigravity sign-in failed: ${(error as Error).message}`);
-	}
-}
-
-async function switchAccount(deps: ManageDeps): Promise<void> {
-	const accounts = await deps.store.all();
-	const active = await deps.store.active();
-	const pick = await vscode.window.showQuickPick(
-		accounts.map((a) => ({
-			label: a.email,
-			description: a.email === active?.email ? 'current' : undefined,
-			email: a.email,
-		})),
-		{ title: 'Switch Antigravity Account' },
-	);
-	if (pick) {
-		await deps.store.switchTo(pick.email);
-		vscode.window.showInformationMessage(`Antigravity: switched to ${pick.email}.`);
-	}
-}
-
-async function removeAccount(deps: ManageDeps): Promise<void> {
-	const accounts = await deps.store.all();
-	const pick = await vscode.window.showQuickPick(
-		accounts.map((a) => ({ label: a.email, email: a.email })),
-		{ title: 'Remove Antigravity Account' },
-	);
-	if (!pick) {
 		return;
 	}
-	const confirm = await vscode.window.showWarningMessage(
-		`Remove ${pick.email}? This only deletes the credentials stored by this extension.`,
-		{ modal: true },
-		'Remove',
-	);
-	if (confirm === 'Remove') {
-		await deps.store.remove(pick.email);
-		vscode.window.showInformationMessage(`Antigravity: removed ${pick.email}.`);
-	}
-}
-
-async function signOut(deps: ManageDeps): Promise<void> {
-	const confirm = await vscode.window.showWarningMessage(
-		'Sign out of all Antigravity accounts? This only deletes the credentials stored by this extension — your Google account is untouched.',
-		{ modal: true },
-		'Sign Out',
-	);
-	if (confirm === 'Sign Out') {
-		await deps.store.clear();
-		vscode.window.showInformationMessage('Antigravity: signed out.');
-	}
-}
-
-export async function showAuthStatus(deps: ManageDeps): Promise<void> {
-	const accounts = await deps.store.all();
-	const active = await deps.store.active();
-	if (accounts.length === 0) {
-		vscode.window.showInformationMessage('Antigravity: not signed in.');
+	if (status.state === 'not_logged_in') {
+		const choice = await vscode.window.showWarningMessage(status.message, 'Open agy in Terminal');
+		if (choice === 'Open agy in Terminal') {
+			openAgyLoginTerminal();
+		}
 		return;
 	}
-	const lines = accounts.map((a) => `${a.email === active?.email ? '● ' : '○ '}${a.email}`);
-	vscode.window.showInformationMessage(`Antigravity accounts:\n${lines.join('\n')}`, { modal: true });
+	await vscode.window.showErrorMessage(`Antigravity CLI check failed: ${status.message}`);
+}
+
+function describeStatusItem(status: AgyCliStatus): {
+	label: string;
+	description: string;
+	placeHolder: string;
+} {
+	switch (status.state) {
+		case 'ready':
+			return {
+				label: `$(check) agy ${status.version}`,
+				description: `${status.models.length} models available — click to re-check`,
+				placeHolder: `Connected to agy ${status.version} via ACP`,
+			};
+		case 'not_found':
+			return {
+				label: '$(error) agy CLI not found',
+				description: 'Click to re-check or configure antigravity.cliPath',
+				placeHolder: 'Antigravity CLI (`agy`) not found',
+			};
+		case 'not_logged_in':
+			return {
+				label: `$(warning) agy ${status.version} — not signed in`,
+				description: 'Sign in by running `agy` in a terminal',
+				placeHolder: 'Sign in via `agy` CLI to enable models',
+			};
+		case 'error':
+			return {
+				label: '$(error) agy CLI error',
+				description: 'Click to re-check',
+				placeHolder: 'Could not verify Antigravity CLI',
+			};
+	}
 }

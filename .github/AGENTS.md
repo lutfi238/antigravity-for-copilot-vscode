@@ -5,10 +5,9 @@
 - This directory holds one workflow. `workflows/publish.yml` publishes a
   maintainer-built VSIX with Marketplace Trusted Publishing (OIDC). It is opt-in:
   it runs when a GitHub release carrying the packaged `.vsix` asset is published,
-  or by manual dispatch naming that tag. CI never receives OAuth credentials and
-  stores no PAT; the job keeps `contents: read` and requests only `id-token:
-  write` for the OIDC exchange. It publishes exactly the release asset, so the
-  VSIX is built locally where `src/api/credentials.ts` already lives.
+  or by manual dispatch naming that tag. CI stores no PAT; the job keeps
+  `contents: read` and requests only `id-token: write` for the OIDC exchange.
+  It publishes exactly the release asset built locally.
 - The Marketplace publisher must hold a Trusted Publishing policy for
   `lutfi238/antigravity-for-copilot-vscode` and workflow `publish.yml`. Without
   that policy the OIDC exchange fails before anything is uploaded.

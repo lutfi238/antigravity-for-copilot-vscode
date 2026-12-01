@@ -1,24 +1,5 @@
 const esbuild = require('esbuild');
 
-const fs = require('fs');
-
-// Fail loudly rather than shipping a build that cannot authenticate. The credentials
-// module is git-ignored, so a fresh clone must create it before building.
-const CREDS = 'src/api/credentials.ts';
-if (!fs.existsSync(CREDS)) {
-	console.error(
-		`\n  Missing ${CREDS}\n\n` +
-			'  Copy the template and fill in the Antigravity OAuth client values:\n' +
-			'      cp src/api/credentials.example.ts src/api/credentials.ts\n\n' +
-			'  See src/api/credentials.example.ts for where those values come from.\n',
-	);
-	process.exit(1);
-}
-if (/REPLACE_ME/.test(fs.readFileSync(CREDS, 'utf8'))) {
-	console.error(`\n  ${CREDS} still contains REPLACE_ME placeholders.\n`);
-	process.exit(1);
-}
-
 const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
@@ -51,10 +32,6 @@ async function main() {
 		sourcemap: !production,
 		sourcesContent: false,
 		logLevel: 'silent',
-		// The dev probe spends real quota against an undocumented endpoint and must not
-		// ship. `--production` (used by vscode:prepublish and package:vsix) defines the
-		// flag; extension.ts imports the module only when it is set.
-		define: { __DEV_PROBE__: production ? 'false' : 'true' },
 		plugins: [problemMatcherPlugin],
 	});
 

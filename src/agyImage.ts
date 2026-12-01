@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import * as readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import * as vscode from 'vscode';
-import { config } from './config';
+import { resolveAgyCommand } from './cli/agyPath';
 import { log, newOperationId, redact } from './log';
 
 const MAX_PROMPT_LENGTH = 4_000;
@@ -862,18 +862,6 @@ function dedupe(values: readonly string[]): string[] {
 
 function truncateError(value: string): string {
 	return redact(value).replace(/(?:bearer\s+|access[_-]?token\s*[=:]\s*)\S+/gi, '[redacted]').slice(0, 500);
-}
-
-function resolveAgyCommand(): string {
-	const configured = config.cliPath().trim();
-	if (configured && configured !== 'agy') return configured;
-	const environment = process.env.AGY_PATH?.trim();
-	if (environment) return environment;
-	if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-		const installed = path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.EXE');
-		if (fs.existsSync(installed)) return installed;
-	}
-	return configured || 'agy';
 }
 
 function workspaceCwd(): string {

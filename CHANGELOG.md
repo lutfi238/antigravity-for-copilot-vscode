@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.0
+
+### Breaking: Migrate from direct `v1internal` OAuth gateway to official `agy acp` (ACP)
+
+To comply with Google Antigravity Terms of Service Section 6 (which prohibits using Antigravity OAuth tokens in third-party software outside the official runtime), the entire generation and discovery pipeline has been replaced with an Agent Client Protocol (ACP) stdio client over the official `agy` CLI:
+
+- **Replaced transport with `agy acp`:** The extension now spawns the locally installed `agy acp` binary over stdio (`shell: false`), runs `initialize`, `session/new`, `session/set_config_option`, `session/prompt`, `session/cancel`, and `session/close`, and terminates child processes cleanly on error or disposal.
+- **Removed all OAuth and direct backend calls:** Deleted the Google OAuth sign-in flow (`antigravity.signIn`, loopback port `51121`, `SecretStorage` token storage/refresh, `src/api/credentials*.ts` build requirement), all `v1internal` / `loadCodeAssist` gateway requests, `agent-metadata.ts` client spoofing, multi-account switching, and all status bar quota/credit/plan polling.
+- **Honest Agent-mode and tool-calling behavior:** Copilot tools (`options.tools`) are no longer forwarded to Antigravity, and the provider declares `toolCalling: false`. Requests run inside Antigravity's own agent loop and tools, so Antigravity models appear in Chat/Ask mode rather than Copilot's Agent mode picker.
+- **Interactive permission confirmation:** ACP `session/request_permission` requests from `agy` are mapped to modal VS Code confirmation dialogs and fail closed (`cancelled`) if dismissed. Nothing is ever auto-approved.
+- **Live model discovery via `agy models`:** Models come exclusively from `agy models` at startup with no hardcoded fallback roster. Effort-tier folding and the **Thinking Effort** picker control remain supported via ACP `thought_level` session config options, clamped to the levels `agy acp` advertises.
+- **Thinking & official ACP usage:** `agent_thought_chunk` streams into Copilot Chat's collapsible **Thinking…** card, `tool_call`/`tool_call_update` and `plan` render concise progress updates, and official ACP `usage_update` notifications feed VS Code's Context Window indicator.
+- **Cleaned up commands and settings:** Replaced auth/quota commands with `Antigravity: Check agy CLI` and `Antigravity: Refresh Models` (plus an optional terminal shortcut in `Antigravity: Manage` to run `agy`). Removed obsolete settings (`projectId`, `endpoint`, `toolCallIds`, `efficientToolUse`, `modelSelection`, `showStatusBar`) and the `onStartupFinished` activation event. `#antigravityWebSearch` and `#antigravityGenerateImage` remain available via the `agy` CLI.
+
+### Migration notes for 0.x users
+
+1. **Old tokens cleared automatically:** On first activation of `1.0.0`, the extension removes its legacy `antigravity.accounts` secret and `antigravity.activeAccount` state.
+2. **Sign in via `agy`:** Install the official Antigravity CLI (`agy`) and run `agy` in a terminal to sign in with your Google account. Verify with `agy --version` and `agy models`.
+3. **Clean up local builds (contributors):** `src/api/credentials.ts` is no longer used or required by `esbuild.js`; you may delete any local copy left from 0.x.
+
 ## 0.15.27
 
 - Fix an HTTP 400 when Copilot Chat history contains a `stateful_marker`. Skip these continuation markers when translating messages and tool results so Antigravity receives only the conversation content and attachments. [Issue #7](https://github.com/lutfi238/antigravity-for-copilot-vscode/issues/7)

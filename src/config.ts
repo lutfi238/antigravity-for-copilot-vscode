@@ -1,6 +1,5 @@
 import * as vscode from 'vscode';
-import { ENDPOINT_DAILY, ENDPOINT_PROD, GENERATION_ENDPOINTS } from './api/constants';
-import { ReasoningEffort } from './translate/thinking';
+import { Effort } from './models/catalog';
 
 const SECTION = 'antigravity';
 
@@ -9,64 +8,41 @@ function get<T>(key: string, fallback: T): T {
 }
 
 export const config = {
-	reasoningEffort(): ReasoningEffort {
-		return get<ReasoningEffort>('reasoningEffort', 'medium');
+	/** Default thinking effort when no per-model picker selection is provided. */
+	reasoningEffort(): Effort {
+		const raw = get<string>('reasoningEffort', 'medium');
+		if (raw === 'low' || raw === 'medium' || raw === 'high' || raw === 'xhigh') {
+			return raw;
+		}
+		// Legacy 0.x setting value 'off' has no ACP equivalent; map conservatively to 'low'.
+		if (raw === 'off') {
+			return 'low';
+		}
+		return 'medium';
 	},
 	showThinking(): boolean {
 		return get('showThinking', true);
 	},
-	efficientToolUse(): boolean {
-		return get('efficientToolUse', true);
-	},
-	/**
-	 * Forward tool-call ids on the Gemini wire. Claude needs them for the gateway's
-	 * Anthropic adapter; Gemini pairs calls to results by name and is left untouched.
-	 */
-	toolCallIds(): 'off' | 'claude' | 'all' {
-		return get<'off' | 'claude' | 'all'>('toolCallIds', 'claude');
-	},
-	projectId(): string | undefined {
-		return get('projectId', '').trim() || undefined;
-	},
 	hiddenModels(): string[] {
 		return get<string[]>('hiddenModels', []);
 	},
-	/** Fold a model's effort tiers into one picker entry, effort chosen by setting. */
+	/** Fold a model's effort tiers into one picker entry with a Thinking Effort control. */
 	collapseTiers(): boolean {
 		return get<string>('effortSelection', 'setting') !== 'tiers';
 	},
-	/** `all` keeps every generation and duplicate the gateway reports. */
-	showAllModels(): boolean {
-		return get<string>('modelSelection', 'latest') === 'all';
-	},
-	showStatusBar(): boolean {
-		return get('showStatusBar', true);
-	},
-	/** Optional path to the installed Antigravity CLI used by native web search and image generation. */
+	/** Path to the installed Antigravity CLI (`agy`). */
 	cliPath(): string {
 		return get('cliPath', 'agy');
 	},
-	/** Pins generation traffic to one host, for when the default chain misbehaves. */
-	generationEndpoints(): readonly string[] {
-		switch (get<string>('endpoint', 'auto')) {
-			case 'daily':
-				return [ENDPOINT_DAILY];
-			case 'prod':
-				return [ENDPOINT_PROD];
-			default:
-				return GENERATION_ENDPOINTS;
-		}
-	},
 };
 
-/** Fires when any setting that affects the model list changes. */
+/** Fires when any setting that affects CLI resolution or the model list changes. */
 export function onModelAffectingChange(handler: () => void): vscode.Disposable {
 	return vscode.workspace.onDidChangeConfiguration((event) => {
 		if (
 			event.affectsConfiguration(`${SECTION}.hiddenModels`) ||
-			event.affectsConfiguration(`${SECTION}.modelSelection`) ||
 			event.affectsConfiguration(`${SECTION}.effortSelection`) ||
-			event.affectsConfiguration(`${SECTION}.projectId`)
+			event.affectsConfiguration(`${SECTION}.cliPath`)
 		) {
 			handler();
 		}

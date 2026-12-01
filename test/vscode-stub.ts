@@ -1,7 +1,5 @@
 /**
- * Minimal stand-in for the `vscode` module so the translation layer can be unit tested
- * outside an extension host. Only the constructs the translators actually touch are
- * implemented — instanceof checks and enum values.
+ * Minimal stand-in for the `vscode` module so unit tests run outside an extension host.
  */
 
 export class LanguageModelTextPart {
@@ -24,9 +22,7 @@ export class LanguageModelToolResultPart {
 }
 
 export class LanguageModelToolResult {
-	constructor(
-		public content: unknown[],
-	) {}
+	constructor(public content: unknown[]) {}
 }
 
 export class LanguageModelDataPart {
@@ -44,7 +40,11 @@ export class EventEmitter<T> {
 	private readonly listeners = new Set<(event: T) => void>();
 	readonly event = (listener: (event: T) => void) => {
 		this.listeners.add(listener);
-		return { dispose: (): void => { this.listeners.delete(listener); } };
+		return {
+			dispose: (): void => {
+				this.listeners.delete(listener);
+			},
+		};
 	};
 
 	fire(event: T): void {
@@ -79,6 +79,11 @@ export enum LanguageModelChatToolMode {
 	Required = 2,
 }
 
+export enum QuickPickItemKind {
+	Separator = -1,
+	Default = 0,
+}
+
 export class CancellationError extends Error {}
 
 export class LanguageModelError extends Error {
@@ -109,15 +114,27 @@ export const window = {
 		show() {},
 		dispose() {},
 	}),
-	/** Present so the provider can subscribe; the stub never fires it. */
-	onDidChangeWindowState: () => ({ dispose() {} }),
+	showInformationMessage: async (..._args: unknown[]): Promise<unknown> => undefined,
+	showWarningMessage: async (..._args: unknown[]): Promise<unknown> => undefined,
+	showErrorMessage: async (..._args: unknown[]): Promise<unknown> => undefined,
+	showQuickPick: async (..._args: unknown[]): Promise<unknown> => undefined,
+	createTerminal: () => ({
+		show() {},
+		dispose() {},
+	}),
+};
+
+export const commands = {
+	executeCommand: async (..._args: unknown[]): Promise<unknown> => undefined,
 };
 
 export const workspace = {
+	workspaceFolders: undefined as ReadonlyArray<{ uri: { scheme: string; fsPath: string } }> | undefined,
 	getConfiguration: () => ({ get: () => undefined }),
+	onDidChangeConfiguration: () => ({ dispose() {} }),
 };
 
-/** Present at runtime in VS Code but absent from @types/vscode. */
+/** Present at runtime in VS Code but absent from @types/vscode 1.108. */
 export class LanguageModelThinkingPart {
 	constructor(
 		public value: string | string[],

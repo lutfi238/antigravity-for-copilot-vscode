@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import * as readline from 'node:readline';
 import * as vscode from 'vscode';
-import { config } from './config';
+import { resolveAgyCommand } from './cli/agyPath';
 
 const MAX_QUERY_LENGTH = 2_000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
@@ -410,26 +410,6 @@ export function assertAgySearchAgentSupported(command: string, token: vscode.Can
 			finish(new vscode.CancellationError());
 		}
 	});
-}
-
-function resolveAgyCommand(): string {
-	const configured = config.cliPath().trim();
-	if (configured && configured !== 'agy') {
-		return configured;
-	}
-
-	const environment = process.env.AGY_PATH?.trim();
-	if (environment) {
-		return environment;
-	}
-
-	if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
-		const installed = path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.EXE');
-		if (fs.existsSync(installed)) {
-			return installed;
-		}
-	}
-	return configured || 'agy';
 }
 
 function isToolStep(
